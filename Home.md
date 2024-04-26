@@ -20,5 +20,9 @@ public class OlderAccountsUtility {
 }
 ```
 
+To execute it:
+'''apex
+OlderAccountsUtility.updateOlderAccounts();
+'''
 
 
