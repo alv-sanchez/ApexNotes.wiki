@@ -2,7 +2,7 @@
 Just keeping notes of apex
 
 
-#### The code first sorts Accounts by the date that they were created on. It then grabs the five oldest records. It uses the SOQL query language (line 4) to do the querying and sorting. It then iterates through each Account record to update the Description field. Finally, it updates the Account records by using the Apex Data Manipulation Language (DML). If you're familiar with Java and C#, you'll notice a lot of similarities in the syntax
+The code first sorts Accounts by the date that they were created on. It then grabs the five oldest records. It uses the SOQL query language (line 4) to do the querying and sorting. It then iterates through each Account record to update the Description field. Finally, it updates the Account records by using the Apex Data Manipulation Language (DML). If you're familiar with Java and C#, you'll notice a lot of similarities in the syntax
 
 
 ```apex
