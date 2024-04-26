@@ -1,4 +1,6 @@
-# ApexNotes
+# Apex Notes
+
+## Create an Apex Class
 Just keeping notes of apex
 
 
