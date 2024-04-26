@@ -27,4 +27,6 @@ To execute it:
 OlderAccountsUtility.updateOlderAccounts();
 ```
 
+Congratulations! You've created your first Apex class that has code to retrieve Account records and logic to iterate over a list of Account records and update the Description field. As you can see, it's easy to manipulate records and data using Apex.
+
 
