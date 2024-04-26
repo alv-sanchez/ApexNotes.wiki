@@ -31,4 +31,8 @@ Congratulations! You've created your first Apex class that has code to retrieve 
 
 ![Screenshot 2024-04-26 at 4 39 08 PM](https://github.com/alv-sanchez/ApexNotes/assets/166653504/1bb6cbc1-bfe5-4c5e-a6c6-a73da48c36a6)
 
+## Apex Collections: List
+```apex
+String[] colors = new List<String>();
+```
 
