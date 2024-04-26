@@ -36,3 +36,12 @@ Congratulations! You've created your first Apex class that has code to retrieve 
 String[] colors = new List<String>();
 ```
 
+Adding to list
+```apex
+// Create a list and add elements to it in one step
+List<String> colors = new List<String> { 'red', 'green', 'blue' };
+// Add elements to a list after it has been created
+List<String> moreColors = new List<String>();
+moreColors.add('orange');
+moreColors.add('purple');
+```
