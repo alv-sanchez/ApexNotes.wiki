@@ -29,4 +29,6 @@ OlderAccountsUtility.updateOlderAccounts();
 
 Congratulations! You've created your first Apex class that has code to retrieve Account records and logic to iterate over a list of Account records and update the **Description field**. As you can see, it's easy to manipulate records and data using Apex.
 
+![Screenshot 2024-04-26 at 4 39 08 PM](https://github.com/alv-sanchez/ApexNotes/assets/166653504/1bb6cbc1-bfe5-4c5e-a6c6-a73da48c36a6)
+
 
