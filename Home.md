@@ -127,3 +127,22 @@ executing it
 ```apex
 StringArrayTest.generateStringArray(5);
 ```
+
+### Making a class object (sObject)
+```apex
+Account acct = new Account(Name='Ohanafy', Phone='(415)555-1212', NumberOfEmployees=100);
+// OR 
+Account acct2 = new Account();
+acct2.Name = 'Acme';
+acct2.Phone = '(415)555-1212';
+// DML
+insert acct2;
+```
+
+### Fetching existing object and modifying it
+```apex
+Account acct3 = [select id, name, phone from Account where Name = 'Edge Communications'];
+acct3.phone = '(999)999-9999';
+// saving changes
+update acct3; 
+```
