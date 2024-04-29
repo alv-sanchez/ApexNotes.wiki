@@ -172,3 +172,63 @@ delete
 undelete
 merge
 ```
+
+deleting a object
+```apex
+// finding the query
+Account acct3 = [select id, name, phone from Account where Name = 'Ohanafy'];
+// deleting the query
+delete acct3; // it deletes the whole object
+```
+undelete a object
+```apex
+// finding the query
+Account acct3 = [select id, name, phone from Account where Name = 'Ohanafy' ALL ROWS]; // need ALL ROWS
+// un-deleting the query
+undelete acct3; 
+```
+
+### Bulk DML 'Data Manipulation Language' (Inserting more than one object)
+
+This example inserts contacts in bulk by inserting a list of contacts in one call. The sample then updates those contacts in bulk too.
+```apex
+// Create a list of contacts
+List<Contact> conList = new List<Contact> {
+    new Contact(FirstName='Joe',LastName='Smith',Department='Finance'),
+        new Contact(FirstName='Kathy',LastName='Smith',Department='Technology'),
+        new Contact(FirstName='Caroline',LastName='Roth',Department='Finance'),
+        new Contact(FirstName='Kim',LastName='Shain',Department='Education')};
+// Bulk insert all contacts with one DML call
+insert conList;
+// List to hold the new contacts to update
+List<Contact> listToUpdate = new List<Contact>();
+// Iterate through the list and add a title only
+//   if the department is Finance
+for(Contact con : conList) {
+    if (con.Department == 'Finance') {
+        con.Title = 'Financial analyst';
+        // Add updated contact sObject to the list.
+        listToUpdate.add(con);
+    }
+}
+// Bulk update all contacts with one DML call
+update listToUpdate;
+```
+### Upsert
+josh, kathy will be added (josh will not be a duplicate)
+```apex
+// Insert the Josh contact
+Contact josh = new Contact(FirstName='Josh',LastName='Kaplan',Department='Finance');       
+insert josh;
+//   Josh's record has been inserted
+//   so the variable josh has now an ID
+//   which will be used to match the records by upsert
+josh.Description = 'Josh\'s record has been updated by the upsert operation.';
+// Create the Kathy contact, but don't persist it in the database
+Contact kathy = new Contact(FirstName='Kathy',LastName='Brown',Department='Technology');
+// List to hold the new contacts to upsert
+List<Contact> contacts = new List<Contact> { josh, kathy };
+// Call upsert
+upsert contacts;
+// Result: Josh is updated and Kathy is created.
+```
