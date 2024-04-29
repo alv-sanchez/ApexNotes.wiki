@@ -148,14 +148,13 @@ update acct3;
 ```
 
 ### Work with the Generic sObject Data Type
-
+- Cast Generic sObjects to Specific sObject Types
 ```apex
 sObject sobj1 = new Account(Name='Trailhead');
 sObject sobj2 = new Book__c(Name='Workbook 1');
 ```
-Cast Generic sObjects to Specific sObject Types
-```apex
 - Cast a generic sObject to an Account
+```apex
 Account acct = (Account)myGenericSObject;
 // Now, you can use the dot notation to access fields on Account
 String name = acct.Name;
