@@ -129,6 +129,7 @@ StringArrayTest.generateStringArray(5);
 ```
 
 ### Making a class object (sObject)
+Creating the account sObject 
 ```apex
 Account acct = new Account(Name='Ohanafy', Phone='(415)555-1212', NumberOfEmployees=100);
 // OR 
