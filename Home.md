@@ -161,3 +161,13 @@ Account acct = (Account)myGenericSObject;
 String name = acct.Name;
 String phone = acct.Phone;
 ```
+
+### DML Statements
+```
+insert
+update
+upsert
+delete
+undelete
+merge
+```
