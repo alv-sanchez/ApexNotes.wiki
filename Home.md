@@ -123,3 +123,7 @@ public class StringArrayTest {
     }
 }
 ```
+executing it
+```apex
+StringArrayTest.generateStringArray(5);
+```
