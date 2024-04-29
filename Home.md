@@ -154,6 +154,7 @@ sObject sobj1 = new Account(Name='Trailhead');
 sObject sobj2 = new Book__c(Name='Workbook 1');
 ```
 - Cast a generic sObject to an Account
+The fields of a generic sObject can be accessed only through the put() and get() methods.
 ```apex
 Account acct = (Account)myGenericSObject;
 // Now, you can use the dot notation to access fields on Account
