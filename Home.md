@@ -215,7 +215,8 @@ for(Contact con : conList) {
 update listToUpdate;
 ```
 ### Upsert
-josh, kathy will be added (josh will not be a duplicate)
+Upsert uses the sObject record's primary key (the ID), an idLookup field, or an external ID field to determine whether it should create a new record or update an existing one:
+josh, kathy will be added (josh will not be a duplicate because the upsert operation found the existing record and updated it instead of creating a new contact )
 ```apex
 // Insert the Josh contact
 Contact josh = new Contact(FirstName='Josh',LastName='Kaplan',Department='Finance');       
@@ -231,4 +232,59 @@ List<Contact> contacts = new List<Contact> { josh, kathy };
 // Call upsert
 upsert contacts;
 // Result: Josh is updated and Kathy is created.
+```
+another example
+- Your org will have only one Jane Smith contact with the updated description.
+```apex
+Contact jane = new Contact(FirstName='Jane',
+                         LastName='Smith',
+                         Email='jane.smith@example.com',
+                         Description='Contact of the day');
+insert jane;
+// 1. Upsert using an idLookup field
+// Create a second sObject variable.
+// This variable doesn’t have any ID set.
+Contact jane2 = new Contact(FirstName='Jane',
+                         LastName='Smith',  
+                         Email='jane.smith@example.com',
+                         Description='Prefers to be contacted by email.');
+// Upsert the contact by using the idLookup field for matching.
+upsert jane2 Contact.fields.Email;
+// Verify that the contact has been updated
+System.assertEquals('Prefers to be contacted by email.',
+                   [SELECT Description FROM Contact WHERE Id=:jane.Id].Description);
+```
+
+### DML Statement Exceptions
+
+```apex
+try {
+    // This causes an exception because 
+    //   the required Name field is not provided.
+    Account acct = new Account();
+    // Insert the account 
+    insert acct;
+} catch (DmlException e) {
+    System.debug('A DML exception has occurred: ' +
+                e.getMessage());
+}
+```
+
+### Database Methods
+- Database methods have an optional allOrNone parameter that allows you to specify whether the operation should partially succeed ***unlike DML***
+```
+Database.insert()
+Database.update()
+Database.upsert()
+Database.delete()
+Database.undelete()
+Database.merge()
+```
+***false*** to indicate it can fail in attempt to inserting data and still insert the working data
+```apex
+Database.insert(recordList, false);
+```
+- The Database methods return result objects containing success or failure information for each record. 
+```apex
+Database.SaveResult[] results = Database.insert(recordList, false);
 ```
