@@ -382,3 +382,67 @@ public class AccountHandler{
       }
 }
 ```
+
+### Writing SOQL Queries
+Almost like a question to get a answer
+
+- To include SOQL queries within your apex code, wrap the SOQL statement within ***square brackets*** and assign the return value to an array of sObjects
+```apex
+Account[] accts = [SELECT Name,Phone FROM Account];
+```
+Prerequisites
+```apex
+// Add account and related contact
+Account acct = new Account(
+    Name='SFDC Computing',
+    Phone='(415)555-1212',
+    NumberOfEmployees=50,
+    BillingCity='San Francisco');
+insert acct;
+// Once the account is inserted, the sObject will be 
+// populated with an ID.
+// Get this ID.
+ID acctID = acct.ID;
+// Add a contact to this account.
+Contact con = new Contact(
+    FirstName='Carol',
+    LastName='Ruiz',
+    Phone='(415)555-1212',
+    Department='Wingo',
+    AccountId=acctID);
+insert con;
+// Add account with no contact
+Account acct2 = new Account(
+    Name='The SFDC Query Man',
+    Phone='(310)555-1213',
+    NumberOfEmployees=50,
+    BillingCity='Los Angeles',
+    Description='Expert in wing technologies.');
+insert acct2;
+```
+
+### Filter Query Results with Conditions (examples)
+```SQL
+SELECT Name,Phone FROM Account WHERE Name='SFDC Computing'
+SELECT Name,Phone FROM Account WHERE (Name='SFDC Computing' AND NumberOfEmployees>25)
+SELECT Name,Phone FROM Account WHERE (Name='SFDC Computing' OR (NumberOfEmployees>25 AND BillingCity='Los Angeles'))
+```
+
+- Order Query Results
+```SQL
+SELECT Name,Phone FROM Account ORDER BY Name
+SELECT Name,Phone FROM Account ORDER BY Name ASC
+SELECT Name,Phone FROM Account ORDER BY Name DESC
+```
+- Limiting the number of item returns
+```SQL
+Account oneAccountOnly = [SELECT Name,Phone FROM Account LIMIT 1];
+```
+
+#### Combining Everthing (SOQL) 
+```SQL
+SELECT Name,Phone FROM Account 
+                   WHERE (Name = 'SFDC Computing' AND NumberOfEmployees>25)
+                   ORDER BY Name
+                   LIMIT 10
+```
