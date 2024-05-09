@@ -363,3 +363,22 @@ update queriedContact.Account;
 Account[] queriedAccounts = [SELECT Id FROM Account WHERE Name='SFDC Account'];
 delete queriedAccounts;
 ```
+
+### Assignment 2
+Create an Apex class that inserts a new account named after an incoming parameter. If the account is successfully inserted, the method should return the account record. If a DML exception occurs, the method should return null.
+```apex
+public class AccountHandler{
+      public static Account insertNewAccount(String Acctname) {
+          Account acct = new Account();
+          try {
+      		acct.Name = Acctname;
+    		insert acct;     
+          } catch (DmlException e) {
+    		System.debug('A exception has occurred: ' +
+            e.getMessage());
+    		return null;
+		  }
+          return acct;
+      }
+}
+```
