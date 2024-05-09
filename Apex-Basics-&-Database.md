@@ -499,6 +499,8 @@ for (variable_list : [soql_query]) {
 ```
 -- more examples
 ```apex
+// create 3 new accounts
+// create 3 new accounts
 insert new Account[]{new Account(Name = 'for loop 1'), 
                      new Account(Name = 'for loop 2'), 
                      new Account(Name = 'for loop 3')};
