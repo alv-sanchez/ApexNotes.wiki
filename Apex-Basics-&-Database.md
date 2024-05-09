@@ -372,13 +372,14 @@ public class AccountHandler{
           Account acct = new Account();
           try {
       		acct.Name = Acctname;
-    		insert acct;     
+    		insert acct;   
+                return acct;  
           } catch (DmlException e) {
     		System.debug('A exception has occurred: ' +
             e.getMessage());
     		return null;
 		  }
-          return acct;
+
       }
 }
 ```
@@ -421,7 +422,7 @@ Account acct2 = new Account(
 insert acct2;
 ```
 
-### Filter Query Results with Conditions (examples)
+#### Filter Query Results with Conditions (examples)
 ```SQL
 SELECT Name,Phone FROM Account WHERE Name='SFDC Computing'
 SELECT Name,Phone FROM Account WHERE (Name='SFDC Computing' AND NumberOfEmployees>25)
@@ -439,10 +440,78 @@ SELECT Name,Phone FROM Account ORDER BY Name DESC
 Account oneAccountOnly = [SELECT Name,Phone FROM Account LIMIT 1];
 ```
 
-#### Combining Everthing (SOQL) 
+#### Combining Everything (SOQL) 
+the parenthesis add a 'conditional'
 ```SQL
 SELECT Name,Phone FROM Account 
                    WHERE (Name = 'SFDC Computing' AND NumberOfEmployees>25)
                    ORDER BY Name
                    LIMIT 10
 ```
+
+one sample account should be returned
+```apex
+Account[] accts = [SELECT Name,Phone FROM Account 
+                   WHERE (Name='SFDC Computing' AND NumberOfEmployees>25)
+                   ORDER BY Name
+                   LIMIT 10];
+System.debug(accts.size() + ' account(s) returned.');
+// Write all account array info
+System.debug(accts);
+```
+
+#### Access Variables in SOQL Queries
+String targetDepartment = 'Wingo';
+// Using targetDepartment variable
+Contact[] techContacts = [SELECT FirstName,LastName 
+                          FROM Contact WHERE Department=:targetDepartment];
+
+-- To get child records related to a parent record, add an inner query for the child records.
+```apex
+SELECT Name, (SELECT LastName FROM Contacts) FROM Account WHERE Name = 'SFDC Computing'
+```
+--  SOQL query in Apex and shows hows to get the child records from the SOQL results by using the Contacts relationship name on the sObject.
+```apex
+Account[] acctsWithContacts = [SELECT Name, (SELECT FirstName,LastName FROM Contacts)
+                               FROM Account 
+                               WHERE Name = 'SFDC Computing'];
+// Get child records
+Contact[] cts = acctsWithContacts[0].Contacts;
+System.debug('Name of first associated contact: ' 
+             + cts[0].FirstName + ', ' + cts[0].LastName);
+```
+-- You can transverse a relationship from a child object (contact) to a field on its parent (Account.Name) by using dot notation.
+```apex
+Contact[] cts = [SELECT Account.Name FROM Contact 
+                 WHERE FirstName = 'Carol' AND LastName='Ruiz'];
+Contact carol = cts[0];
+String acctName = carol.Account.Name;
+System.debug('Carol\'s account name is ' + acctName);
+```
+
+#### Query Record in Batches By Using SOQL For Loops
+```apex
+for (variable_list : [soql_query]) {
+    code_block
+}
+```
+-- more examples
+```apex
+insert new Account[]{new Account(Name = 'for loop 1'), 
+                     new Account(Name = 'for loop 2'), 
+                     new Account(Name = 'for loop 3')};
+// The sObject list format executes the for loop once per returned batch
+// of records
+Integer i=0;
+Integer j=0;
+for (Account[] tmp : [SELECT Id FROM Account WHERE Name LIKE 'for loop _']) {
+    j = tmp.size();
+    i++;
+}
+System.assertEquals(3, j); // The list should have contained the three accounts
+                       // named 'yyy'
+System.assertEquals(1, i); // Since a single batch can hold up to 200 records and,
+                       // only three records should have been returned, the 
+                       // loop should have executed only once
+```
+
