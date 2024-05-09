@@ -461,10 +461,12 @@ System.debug(accts);
 ```
 
 #### Access Variables in SOQL Queries
+```apex
 String targetDepartment = 'Wingo';
 // Using targetDepartment variable
 Contact[] techContacts = [SELECT FirstName,LastName 
                           FROM Contact WHERE Department=:targetDepartment];
+```
 
 -- To get child records related to a parent record, add an inner query for the child records.
 ```apex
