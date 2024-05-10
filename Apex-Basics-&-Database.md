@@ -519,3 +519,23 @@ System.assertEquals(1, i); // Since a single batch can hold up to 200 records an
                        // loop should have executed only once
 ```
 
+### Assignment 3
+For this challenge, you will need to create a class that has a method accepting two strings. The method searches for contacts that have a last name matching the first string and a mailing postal code matching the second. It gets the ID and Name of those contacts and returns them.
+- The Apex class must be called ContactSearch and be in the public scope
+- The Apex class must have a public static method called searchForContacts
+- The method must accept two incoming strings as parameters
+- The method should then find any contact that has a last name matching the first string, and mailing postal code (API name: MailingPostalCode) matching the second string
+- The method should finally return a list of Contact records of type List that includes the ID and Name fields
+```apex
+public class ContactSearch  {
+      public static Contact[] searchForContacts  (String lastN1, String postalCode) {
+      Contact[] contactsFound = [
+          					SELECT Id,Name
+                            from Contact 
+                            where LastName =: lastN1 
+                            and MailingPostalCode =: postalCode
+                           ];
+          return contactsFound;
+    }
+}
+```
