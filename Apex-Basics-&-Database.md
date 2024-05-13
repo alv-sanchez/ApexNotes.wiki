@@ -530,12 +530,57 @@ For this challenge, you will need to create a class that has a method accepting 
 public class ContactSearch  {
       public static Contact[] searchForContacts  (String lastN1, String postalCode) {
       Contact[] contactsFound = [
-          					SELECT Id,Name
+          	            SELECT Id,Name
                             from Contact 
                             where LastName =: lastN1 
                             and MailingPostalCode =: postalCode
                            ];
-          return contactsFound;
+      return contactsFound;
     }
 }
 ```
+### Write SOSL Queries
+Salesforce Object Search Language (SOSL) is a salesforce search language that is used to perform text searches in records (For specific information).
+
+- Uses ***FIND*** instead of ***SELECT*** and so on
+```apex
+List<List<SObject>> searchList = [FIND 'SFDC' IN ALL FIELDS 
+                                  RETURNING Account(Name), 
+                                  Contact(FirstName,LastName)];
+```
+
+Like SOQL, SOSL allows you to search your organizations records for specific information. Unlike SOQL, which can only query one standard or custom object at a time, a single SOSL query can search all objects
+
+- Use SOQL to retrieve records for a single object
+- Use SOSL to search fields across multiple objects. SOSL queries can search most text fields on an object.
+
+#### Basic SOSL Syntax
+This is the syntax of a basic SOSL query in Apex: 
+```apex
+FIND 'SearchQuery' [IN SearchGroup] [RETURNING ObjectsAndFields]
+```
+- In query editor and API, using ***{}***
+```apex
+FIND {SearchQuery} [IN SearchGroup] [RETURNING ObjectsAndFields]
+```
+
+This example shows how to run a SOSL query in Apex. First, the variable ***soslFindClause***  is assigned the search query, which consists of two terms (Wingo and SFDC) combined by the ****OR**** logical operator. The SOSL query references this local variable by preceding it with a colon, also called binding. The resulting SOSL query searches for Wingo or SFDC in any field. This example returns all the sample accounts because they each have a field containing one of the words. The SOSL search results are returned in a list of lists. Each list contains an array of the returned records. In this case, the list has two elements. At index 0, the list contains the array of accounts. At index 1, the list contains the array of contacts.
+
+```apex
+String soslFindClause = 'Wingo OR SFDC';
+List<List<sObject>> searchList = [FIND :soslFindClause IN ALL FIELDS
+                    RETURNING Account(Name),Contact(FirstName,LastName,Department)];
+Account[] searchAccounts = (Account[])searchList[0]; //based on parameter order
+Contact[] searchContacts = (Contact[])searchList[1];
+System.debug('Found the following accounts.');
+for (Account a : searchAccounts) {
+    System.debug(a.Name);
+}
+System.debug('Found the following contacts.');
+for (Contact c : searchContacts) {
+    System.debug(c.LastName + ', ' + c.FirstName);
+}
+```
+
+You can filter, reorder, and limit the returned results of a SOSL query. Because SOSL queries can return multiple sObjects, those filters are applied within each sObject inside the ***RETURNING*** clause.
+
