@@ -1,3 +1,0 @@
-### Motivational Quote
-
-Try
