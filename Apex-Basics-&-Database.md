@@ -728,3 +728,9 @@ public class CalloutClass {
     }
 }
 ```
+trigger call
+```apex
+trigger CalloutTrigger on Account (before insert, before update) {
+    CalloutClass.makeCallout();
+}
+```
