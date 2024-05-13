@@ -734,3 +734,249 @@ trigger CalloutTrigger on Account (before insert, before update) {
     CalloutClass.makeCallout();
 }
 ```
+
+##### Create an Apex trigger 
+Create an Apex trigger that sets an account’s Shipping Postal Code to match the Billing Postal Code if the Match Billing Address option is selected. Fire the trigger before inserting an account or updating an account.
+
+Create an Apex trigger:
+- Name: AccountAddressTrigger
+- Object: Account
+- Events: before insert and before update
+- Condition: Match Billing Address is true
+- Operation: set the Shipping Postal Code to match the Billing Postal Code
+
+```apex
+trigger AccountAddressTrigger on Account (before insert, before update) {
+    
+    // Iterate through each account.
+    for (Account a:Trigger.New){
+        if (a.Match_Billing_Address__c){
+            a.ShippingPostalCode = a.BillingPostalCode;
+        }
+    }
+}
+```
+
+### Bulk Apex Triggers
+
+Apex triggers are optimized to operate in bulk. ***We recommend using bulk design patterns for processing records in triggers***. When you use bulk design patterns, your triggers have better performance, consume less server resources, and are less likely to exceed platform limits.
+
+The following trigger (MyTriggerNotBulk) assumes that only one record caused the trigger to fire. This trigger doesn’t work on a full record set when multiple records are inserted in the same transaction. 
+
+```apex
+trigger MyTriggerNotBulk on Account(before insert) {
+    Account a = Trigger.new[0];
+    a.Description = 'New description';
+}
+```
+This example (MyTriggerBulk) is a modified version of MyTriggerNotBulk. It uses a for loop to iterate over all available sObjects. This loop works if Trigger.new contains one sObject or many sObjects.
+
+```apex
+trigger MyTriggerBulk on Account(before insert) {
+    for(Account a : Trigger.new) {
+        a.Description = 'New description';
+    }
+}
+```
+
+#### Performing Bulk SOQL
+
+SOQL queries can be powerful. You can retrieve related records and checks a combination of multiple conditions in one query. By using SOQL features, you can write less code and make fewer queries to the database. Making fewer database queries helps you avoid hitting query limits, which are 100 SOQL queries for synchronous Apex or 200 for asynchronous Apex.
+
+***The following trigger (SoqlTriggerNotBulk) shows a SOQL query pattern to avoid***. The example makes a SOQL query inside a for loop to get the related opportunities for each account, which runs once for each Account sObject in Trigger.new. If you have a large list of accounts, a SOQL query inside a for loop could result in too many SOQL queries.
+
+```apex
+trigger SoqlTriggerNotBulk on Account(after update) {
+    // Not Bulk because of for loop
+    for(Account a : Trigger.new) {
+        // Get child records for each account
+        // Inefficient SOQL query as it runs once for each account!
+        Opportunity[] opps = [SELECT Id,Name,CloseDate
+                             FROM Opportunity WHERE AccountId=:a.Id];
+        // Do some other processing
+    }
+}
+```
+The SOQL query does the heavy lifting and is called once outside the main loop
+- The SOQL query uses an inner query—(```SELECT Id FROM Opportunities```)—to get related opportunities of accounts.
+- The SOQL query is connected to the trigger context records by using the ```IN``` clause and binding the ```Trigger.new``` variable in the ```WHERE``` clause—```WHERE Id IN :Trigger.new```. This ```WHERE``` condition filters the accounts to only those records that fired this trigger.
+
+After the records and their related records are obtained, the ```for``` loop iterates over the records of interest by using the collection variable—in this case, ```acctsWithOpps```. The collection variable holds the results of the SOQL query. That way, the for loop iterates only over the records we want to operate on. Because the related records are already obtained, no further queries are needed within the loop to get those records.
+
+```apex
+trigger SoqlTriggerBulk on Account(after update) {
+    // Perform SOQL query once.
+    // Get the accounts and their related opportunities.
+    List<Account> acctsWithOpps =
+        [SELECT Id,(SELECT Id,Name,CloseDate FROM Opportunities)
+         FROM Account WHERE Id IN :Trigger.new];
+    // Iterate over the returned accounts
+    for(Account a : acctsWithOpps) {
+        Opportunity[] relatedOpps = a.Opportunities;
+        // Do some other processing
+    }
+}
+```
+Alternatively, if you don’t need the account parent records, you can retrieve only the opportunities that are related to the accounts within this trigger context
+```apex
+trigger SoqlTriggerBulk on Account(after update) {
+    // Perform SOQL query once.
+    // Get the related opportunities for the accounts in this trigger.
+    List<Opportunity> relatedOpps = [SELECT Id,Name,CloseDate FROM Opportunity
+        WHERE AccountId IN :Trigger.new];
+    // Iterate over the related opportunities
+    for(Opportunity opp : relatedOpps) {
+        // Do some other processing
+    }
+}
+```
+
+You can reduce the previous example in size by combining the SOQL query with the for loop in one statement: the SOQL for loop. Here is another version of this bulk trigger using a SOQL for loop.
+```apex
+trigger SoqlTriggerBulk on Account(after update) {
+    // Perform SOQL query once.
+    // Get the related opportunities for the accounts in this trigger,
+    // and iterate over those records.
+    for(Opportunity opp : [SELECT Id,Name,CloseDate FROM Opportunity
+        WHERE AccountId IN :Trigger.new]) {
+        // Do some other processing
+    }
+}
+```
+
+#### Performing Bulk DML
+This trigger (DmlTriggerNotBulk) performs an update call ***inside*** a for loop that iterates over related opportunities. If certain conditions are met, the trigger updates the opportunity description. In this example, the update statement is inefficiently called once for each opportunity. If a bulk account update operation fired the trigger, there can be many accounts. If each account has one or two opportunities, we can easily end up with over 150 opportunities. The DML statement limit is 150 calls.
+
+```apex
+trigger DmlTriggerNotBulk on Account(after update) {
+    // Get the related opportunities for the accounts in this trigger.
+    List<Opportunity> relatedOpps = [SELECT Id,Name,Probability FROM Opportunity
+        WHERE AccountId IN :Trigger.new];
+    // Iterate over the related opportunities
+    for(Opportunity opp : relatedOpps) {
+        // Update the description when probability is greater
+        // than 50% but less than 100%
+        if ((opp.Probability >= 50) && (opp.Probability < 100)) {
+            opp.Description = 'New description for opportunity.';
+            // Update once for each opportunity -- not efficient!
+            update opp;
+        }
+    }
+}
+```
+
+(DmlTriggerBulk) shows how to perform DML in bulk efficiently with only one DML call on a list of opportunities. The example adds the Opportunity sObject to update to a list of opportunities (oppsToUpdate) in the loop. Next, the trigger performs the DML call outside the loop on this list after all opportunities have been added to the list.
+
+```apex
+trigger DmlTriggerBulk on Account(after update) {
+    // Get the related opportunities for the accounts in this trigger.
+    List<Opportunity> relatedOpps = [SELECT Id,Name,Probability FROM Opportunity
+        WHERE AccountId IN :Trigger.new];
+    List<Opportunity> oppsToUpdate = new List<Opportunity>();
+    // Iterate over the related opportunities
+    for(Opportunity opp : relatedOpps) {
+        // Update the description when probability is greater
+        // than 50% but less than 100%
+        if ((opp.Probability >= 50) && (opp.Probability < 100)) {
+            opp.Description = 'New description for opportunity.';
+            oppsToUpdate.add(opp);
+        }
+    }
+    // Perform DML on a collection
+    update oppsToUpdate;
+}
+```
+
+#### Bulk Design Pattern in Action: Example of Getting Related Records
+
+Let’s apply the design patterns you’ve learned by writing a trigger that accesses accounts’ related opportunities. Modify the trigger example from the previous unit for the AddRelatedRecord trigger.
+
+First of all, newly-inserted accounts never have a default opportunity, so we definitely need to add one. But for updated accounts, we need to determine whether they have a related opportunity or not. So let’s separate how we process inserts and updates by using a switch statement on the Trigger.operationType context variable. And then keep track of the accounts we need to process with a toProcess variable. For example:
+
+```apex
+List<Account> toProcess = null;
+switch on Trigger.operationType {
+    when AFTER_INSERT {
+        // do stuff
+    }
+    when AFTER_UPDATE {
+        // do stuff
+    }
+}
+```
+For all account inserts, we simply assign the new accounts to the toProcess list:
+
+```apex
+when AFTER_INSERT {
+     toProcess = Trigger.New;
+}
+```
+For updates, we must figure out which existing accounts in this trigger don’t already have a related opportunity. Because this trigger is an after trigger, we can query the affected records from the database. Here’s the SOQL statement, the results of which we assign to the toProcess list. 
+```apex
+when AFTER_UPDATE {
+     toProcess = [SELECT Id,Name FROM Account
+                  WHERE Id IN :Trigger.New AND
+                  Id NOT IN (SELECT AccountId FROM Opportunity WHERE AccountId in :Trigger.New)];
+}
+```
+
+We now use a for loop to iterate through the toProcess list of accounts and add a related default opportunity to oppList. When we’re finished, we bulk add the list of opportunities using the insert DML statement.  Here’s how to create or update the complete trigger.
+
+```apex
+// New
+trigger AddRelatedRecord on Account(after insert, after update) {
+    List<Opportunity> oppList = new List<Opportunity>();
+    // Add an opportunity for each account if it doesn't already have one.
+    // Iterate over accounts that are in this trigger but that don't have opportunities.
+    List<Account> toProcess = null;
+    switch on Trigger.operationType {
+        when AFTER_INSERT {
+        // All inserted Accounts will need the Opportunity, so there is no need to perform the query
+            toProcess = Trigger.New;
+        }
+        when AFTER_UPDATE {
+            toProcess = [SELECT Id,Name FROM Account
+                         WHERE Id IN :Trigger.New AND
+                         Id NOT IN (SELECT AccountId FROM Opportunity WHERE AccountId in :Trigger.New)];
+        }
+    }
+    for (Account a : toProcess) {
+        // Add a default opportunity for this account
+        oppList.add(new Opportunity(Name=a.Name + ' Opportunity',
+                                    StageName='Prospecting',
+                                    CloseDate=System.today().addMonths(1),
+                                    AccountId=a.Id));
+    }
+    if (oppList.size() > 0) {
+        insert oppList;
+    }
+}
+```
+
+#### Create a Bulk Apex trigger
+- Create an Apex trigger:
+- Name: ClosedOpportunityTrigger
+- Object: Opportunity
+- Events: after insert and after update
+- Condition: Stage is Closed Won
+- Operation: Create a task:
+- Subject: Follow Up Test Task
+- WhatId: the opportunity ID (associates the task with the opportunity)
+- Bulkify the Apex trigger so that it can insert or update 200 or more opportunities
+
+```apex
+trigger ClosedOpportunityTrigger on Opportunity (after insert, after update) {
+    List<Task> taskList = new List<Task>();
+    
+    for(Opportunity opp : Trigger.New) {
+        if (opp.StageName == 'Closed Won'){
+            taskList.add(new Task(
+                Subject='Follow Up Test Task',
+                WhatId = opp.Id));
+        }
+    }
+    if(taskList.size() > 0) {
+        insert taskList;
+    }
+}
+```
