@@ -584,3 +584,147 @@ for (Contact c : searchContacts) {
 
 You can filter, reorder, and limit the returned results of a SOSL query. Because SOSL queries can return multiple sObjects, those filters are applied within each sObject inside the ***RETURNING*** clause.
 
+### Apex Triggers
+
+#### Trigger Syntax
+A trigger definition starts with the ***trigger*** keyword. It is then followed by the name of the trigger, the Salesforce object that the trigger is associated with, and the conditions under which it fires. A trigger has the following syntax
+```apex 
+trigger TriggerName on ObjectName (trigger_events) {
+   code_block
+}
+```
+
+To execute a trigger before or after insert, update, delete, and undelete operations, specify multiple trigger events in a comma-separated list. 
+
+These are the following events
+- before insert
+- before update
+- before delete
+- after insert
+- after update
+- after delete
+- after undelete
+
+#### Trigger Example
+```apex 
+trigger HelloWorldTrigger on Account (before insert) {
+	System.debug('Hello World!');
+}
+```
+#### Tiggers vs. Process Builder
+<img width="479" alt="Screenshot 2024-05-13 at 1 34 47 PM" src="https://github.com/alv-sanchez/ApexNotes/assets/166653504/bc2c183c-77ef-44c1-b45d-1f1a41f812ac">
+
+#### Types of Triggers
+- Before Triggers: are used to update or validate record values before they are saved to the database
+- After Triggers: are used to access fields values that are set by the system (such as a record's *Id* or *LastModifiedDate* field) and to affect changes in other records. The records that fire the *after trigger* are read-only.
+
+#### Using Context Variables
+- ***Trigger.New*** contains all the records that were insert or update triggers. ***Trigger.New***, can contain only one record or multiple records
+- ***Trigger.Old*** provides the old version of sObjects before they updated in update triggers, or a list of deleted sObjects in delete triggers.
+
+```apex 
+trigger HelloWorldTrigger on Account (before insert) {
+    for(Account a : Trigger.new) {
+        a.Description = 'New description';
+    }
+}
+```
+or
+```apex
+trigger ContextExampleTrigger on Account (before insert, after insert, after delete) {
+    if (Trigger.isInsert) {
+        if (Trigger.isBefore) {
+            // Process before insert
+        } else if (Trigger.isAfter) {
+            // Process after insert
+        }
+    }
+    else if (Trigger.isDelete) {
+        // Process after delete
+    }
+}
+```
+The following table is a comprehensive list of all context variables available for triggers.
+[Comprehensive list of all context variables ](https://trailhead.salesforce.com/content/learn/modules/apex_triggers/apex_triggers_intro)
+
+#### Calling a Class Method from a Trigger
+
+```apex
+trigger ExampleTrigger on Contact (after insert, after delete) {
+    if (Trigger.isInsert) {
+        Integer recordCount = Trigger.new.size(); 
+        // Call a utility method from another class
+        EmailManager.sendMail('alvarosanchez9261@gmail.com', 'Trailhead Trigger Tutorial',
+                              recordCount + ' contact(s) were inserted.');
+    }
+    else if (Trigger.isDelete) {
+        Integer recordCount = Trigger.new.size(); 
+        // Call a utility method from another class
+        EmailManager.sendMail('alvarosanchez9261@gmail.com', 'Trailhead Trigger Tutorial',
+                              recordCount + ' contact(s) were deleted.');
+    }
+}
+```
+
+#### Adding Related Records 
+This trigger adds a related opportunity for each new or updated account if no opportunity is already associated with the account. The trigger first performs a SOQL query to get all child opportunities for the accounts that the trigger fired on. Next, the trigger iterates over the list of sObjects in *Trigger.new* to get each account sObject. If the account doesn’t have any related opportunity sObjects, the for loop creates one. If the trigger created any new opportunities, the final statement inserts them.
+```apex
+trigger AddRelatedRecord on Account(after insert, after update) {
+    List<Opportunity> oppList = new List<Opportunity>();
+    // Get the related opportunities for the accounts in this trigger
+    Map<Id,Account> acctsWithOpps = new Map<Id,Account>(
+        [SELECT Id,(SELECT Id FROM Opportunities) FROM Account WHERE Id IN :Trigger.new]);
+    // Add an opportunity for each account if it doesn't already have one.
+    // Iterate through each account.
+    for(Account a : Trigger.new) {
+        System.debug('acctsWithOpps.get(a.Id).Opportunities.size()=' + 
+        acctsWithOpps.get(a.Id).Opportunities.size());
+        // Check if the account already has a related opportunity.
+        if (acctsWithOpps.get(a.Id).Opportunities.size() == 0) {
+            // If it doesn't, add a default opportunity
+            oppList.add(new Opportunity(Name=a.Name + ' Opportunity',
+                                        StageName='Prospecting',
+                                        CloseDate=System.today().addMonths(1),
+                                        AccountId=a.Id));
+        }
+    }
+    if (oppList.size() > 0) {
+        insert oppList;
+    }
+}
+```
+#### Using Trigger Exceptions and Displaying ERRORS in UI
+To prevent saving records in a trigger, call the *addError()* method on the sObject in question. The *addError* method throws a fatal error inside a trigger. The error message is displayed in the users interface and is logged
+
+The following trigger prevents the deletion of an account if it has related opportunities. By default, deleting an account causes a cascade delete of all its related records. This trigger prevents the cascade delete of opportunities.
+
+```apex
+trigger AccountDeletion on Account (before delete) {
+    // Prevent the deletion of accounts if they have related opportunities.
+    for (Account a : [SELECT Id FROM Account
+                     WHERE Id IN (SELECT AccountId FROM Opportunity) AND
+                     Id IN :Trigger.old]) {
+        Trigger.oldMap.get(a.Id).addError(
+            'Cannot delete account with related opportunities.');
+    }
+}
+```
+
+#### Triggers and Callouts (Async)
+Apex allows you to make calls to and integrate your Apex code with external Web Services. Apex calls to external Web Services are referred to as callouts. When making a callout from a trigger, the callout must be done asynchronously so that the trigger process doesn’t block you from working while waiting for the external service's response.
+
+```apex
+public class CalloutClass {
+    @future(callout=true)
+    public static void makeCallout() {
+        HttpRequest request = new HttpRequest();
+        // Set the endpoint URL.
+        String endpoint = 'http://yourHost/yourService';
+        request.setEndPoint(endpoint);
+        // Set the HTTP verb to GET.
+        request.setMethod('GET');
+        // Send the HTTP request and get the response.
+        HttpResponse response = new HTTP().send(request);
+    }
+}
+```
