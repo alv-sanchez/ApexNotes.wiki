@@ -575,3 +575,115 @@ public class AddPrimaryContactTest  {
 
 #### Scheduled Apex
 Schedule apex to run at a specified time. (ex. Daily or weekly tasks)
+
+The Apex Scheduler lets you delay execution so that you can run Apex classes at a specified time. This is ideal for daily or weekly maintenance tasks using Batch Apex. 
+
+##### Scheduled Apex Syntax
+To invoke Apex classes to run at specific times, first implement the Schedulable interface for the class. Then, schedule an instance of the class to run at a specific time using the System.schedule() method.
+
+```apex
+public class SomeClass implements Schedulable {
+    public void execute(SchedulableContext ctx) {
+        // awesome code here
+    }
+}
+```
+The parameter of this method is a `SchedulableContext` object. After a class has been scheduled, a CronTrigger object is created that represents the scheduled job. It provides a getTriggerId() method that returns the ID of a CronTrigger API object.
+
+##### Sample Code
+This class queries for open opportunities that should have closed by the current date, and creates a task on each one to remind the owner to update the opportunity.
+
+
+```apex
+public class RemindOpptyOwners implements Schedulable {
+    public void execute(SchedulableContext ctx) {
+        List<Opportunity> opptys = [SELECT Id, Name, OwnerId, CloseDate
+            FROM Opportunity
+            WHERE IsClosed = False AND
+            CloseDate < TODAY];
+        // Create a task for each opportunity in the list
+        TaskUtils.remindOwners(opptys);
+    }
+}
+```
+
+##### Using the System.Schedule Method
+After you implement a class with the Schedulable interface, use the System.schedule() method to execute it. The System.schedule() method uses the user's timezone for the basis of all schedules, but runs in system mode—all classes are executed, whether or not the user has permission to execute the class.
+
+The `System.schedule()` method takes three arguments: a name for the job, a CRON expression used to represent the time and date the job is scheduled to run, and an instance of a class that implements the Schedulable interface.
+
+```apex
+RemindOpptyOwners reminder = new RemindOpptyOwners();
+// Seconds Minutes Hours Day_of_month Month Day_of_week optional_year
+String sch = '20 30 8 10 2 ?';
+String jobID = System.schedule('Remind Opp Owners', sch, reminder);
+```
+##### Testing Scheduled Apex
+```apex
+@IsTest
+private class RemindOppyOwnersTest {
+    // Dummy CRON expression: midnight on March 15.
+    // Because this is a test, job executes
+    // immediately after Test.stopTest().
+    public static String CRON_EXP = '0 0 0 15 3 ? 2042';
+    @IsTest
+    static void testScheduledJob() {
+        // Create some out of date Opportunity records
+        List<Opportunity> opptys = new List<Opportunity>();
+        Date closeDate = Date.today().addDays(-7);
+        for (Integer i=0; i<10; i++) {
+            Opportunity o = new Opportunity(
+                Name = 'Opportunity ' + i,
+                CloseDate = closeDate,
+                StageName = 'Prospecting'
+            );
+            opptys.add(o);
+        }
+        insert opptys;
+        // Get the IDs of the opportunities we just inserted
+        Map<Id, Opportunity> opptyMap = new Map<Id, Opportunity>(opptys);
+        List<Id> opptyIds = new List<Id>(opptyMap.keySet());
+        Test.startTest();
+        // Schedule the test job
+        String jobId = System.schedule('ScheduledApexTest',
+            CRON_EXP,
+            new RemindOpptyOwners());
+        // Verify the scheduled job has not run yet.
+        List<Task> lt = [SELECT Id
+            FROM Task
+            WHERE WhatId IN :opptyIds];
+        System.assertEquals(0, lt.size(), 'Tasks exist before job has run');
+        // Stopping the test will run the job synchronously
+        Test.stopTest();
+        // Now that the scheduled job has executed,
+        // check that our tasks were created
+        lt = [SELECT Id
+            FROM Task
+            WHERE WhatId IN :opptyIds];
+        System.assertEquals(opptyIds.size(),
+            lt.size(),
+            'Tasks were not created');
+    }
+}
+```
+##### Things to Remember
+- You can only have 100 scheduled Apex jobs at one time and there are maximum number of scheduled Apex executions per a 24-hour period
+- Use extreme care if you’re planning to schedule a class from a trigger. You must be able to guarantee that the trigger won’t add more scheduled jobs than the limit.
+- Synchronous Web service callouts are not supported from scheduled Apex. To be able to make callouts, make an asynchronous callout by placing the callout in a method annotated with @future(callout=true) and call this method from scheduled Apex. However, if your scheduled Apex executes a batch job, callouts are supported from the batch class.
+
+##### Challenge: Create an Apex class that uses Scheduled Apex to update Lead records.
+Create an Apex class that implements the Schedulable interface to update Lead records with a specific LeadSource. (This is very similar to what you did for Batch Apex.)
+
+**Create an Apex class:**
+- Name: DailyLeadProcessor
+- Interface: Schedulable
+- The execute method must find the first 200 Lead records with a blank LeadSource field and update them with the LeadSource value of Dreamforce
+**Create an Apex test class:**
+- Name: DailyLeadProcessorTest
+- In the test class, insert 200 Lead records, schedule the DailyLeadProcessor class to run and test that all Lead records were updated correctly
+- The unit tests must cover all lines of code included in the DailyLeadProcessor class, resulting in 100% code coverage.
+
+
+All can be monitored
+https://trailhead.salesforce.com/content/learn/modules/asynchronous_apex/async_apex_monitoring
+
